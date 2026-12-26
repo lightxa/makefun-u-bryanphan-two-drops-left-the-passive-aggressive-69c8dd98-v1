@@ -1,12 +1,10 @@
-"""Write the passive-aggressive coffee machine note to the entry file.
+#!/usr/bin/env python3
+"""Passive aggressive coffee machine note: two drops left.
 
-Logic: the note opens with impeccably polite thanks, reframes the two
-drops left in the shared pot as a coffee-scented rumor rather than
-"some left", and closes with a courteous request to brew more. The
-self check enforces the gate: one line, at most 180 characters.
+The note opens with gratitude, quotes the offender's own excuse back at
+them, demotes the remaining coffee to a rumor, and closes with the only
+acceptable remedy. One line, well under the 180 character gate.
 """
-
-from pathlib import Path
 
 ENTRY = (
     "Thank you for sharing two drops. That's not 'some left'; "
@@ -14,20 +12,31 @@ ENTRY = (
 )
 
 
-def self_check(text: str) -> None:
-    assert "\n" not in text.strip(), "entry must be one line"
-    assert 1 <= len(text) <= 180, "entry must be 1 to 180 characters"
-    assert text.strip(), "entry must not be only whitespace"
+def self_check(entry):
+    """Guard the gate: one line, at most 180 characters, key beats intact."""
+    assert entry == entry.strip(), "no leading or trailing whitespace"
+    assert "\n" not in entry, "entry must stay on one line"
+    assert 0 < len(entry) <= 180, "entry must fit the 180 character gate"
+    for beat in ("two drops", "some left", "coffee-scented rumor",
+                 "Please brew more"):
+        assert beat in entry, f"missing beat: {beat}"
 
 
-def main() -> None:
+def write_entry(entry):
+    """Write to /output/entry.txt, falling back to ./entry.txt."""
+    for path in ("/output/entry.txt", "./entry.txt"):
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(entry + "\n")
+            return path
+        except OSError:
+            continue
+    raise OSError("could not write entry.txt anywhere")
+
+
+def main():
     self_check(ENTRY)
-    try:
-        output = Path("/output/entry.txt")
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(ENTRY, encoding="utf-8")
-    except OSError:
-        Path("./entry.txt").write_text(ENTRY, encoding="utf-8")
+    write_entry(ENTRY)
 
 
 if __name__ == "__main__":
